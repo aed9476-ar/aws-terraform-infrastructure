@@ -5,3 +5,4 @@
 *.tfvars.json
 crash.log
 crash.*.log
+terraform.tfvars

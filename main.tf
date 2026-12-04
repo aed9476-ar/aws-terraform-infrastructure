@@ -1,55 +1,39 @@
-terraform {
-  required_version = ">= 1.5.0"
-
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 6.0"
-    }
-  }
-}
-
-provider "aws" {
-  region  = "us-east-1"
-  profile = "terraform-lab"
-}
-
 resource "aws_vpc" "main" {
-  cidr_block           = "10.0.0.0/16"
+  cidr_block           = var.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
 
   tags = {
     Name        = "terraform-lab-vpc"
-    Environment = "learning"
+    Environment = var.environment
     ManagedBy   = "Terraform"
   }
 }
 
 resource "aws_subnet" "public" {
   vpc_id            = aws_vpc.main.id
-  cidr_block        = "10.0.1.0/24"
+  cidr_block        = var.public_subnet_cidr
   availability_zone = "us-east-1a"
 
   map_public_ip_on_launch = true
 
   tags = {
     Name        = "terraform-lab-public-subnet"
-    Environment = "learning"
+    Environment = var.environment
     ManagedBy   = "Terraform"
   }
 }
 
 resource "aws_subnet" "private" {
   vpc_id            = aws_vpc.main.id
-  cidr_block        = "10.0.2.0/24"
-  availability_zone = "us-east-1a"
+  cidr_block        = var.private_subnet_cidr
+  availability_zone = var.availability_zone
 
   map_public_ip_on_launch = false
 
   tags = {
     Name        = "terraform-lab-private-subnet"
-    Environment = "learning"
+    Environment = var.environment
     ManagedBy   = "Terraform"
   }
 }
@@ -59,7 +43,7 @@ resource "aws_internet_gateway" "main" {
 
   tags = {
     Name        = "terraform-lab-igw"
-    Environment = "learning"
+    Environment = var.environment
     ManagedBy   = "Terraform"
   }
 }
@@ -69,7 +53,7 @@ resource "aws_route_table" "public" {
 
   tags = {
     Name        = "terraform-lab-public-rt"
-    Environment = "learning"
+    Environment = var.environment
     ManagedBy   = "Terraform"
   }
 }
@@ -95,7 +79,7 @@ resource "aws_security_group" "web" {
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.allowed_http_cidr]
   }
 
   egress {
@@ -107,7 +91,7 @@ resource "aws_security_group" "web" {
 
   tags = {
     Name        = "terraform-lab-web-sg"
-    Environment = "learning"
+    Environment = var.environment
     ManagedBy   = "Terraform"
   }
 }
@@ -131,7 +115,7 @@ resource "aws_iam_role" "ec2_ssm" {
 
   tags = {
     Name        = "terraform-lab-ec2-ssm-role"
-    Environment = "learning"
+    Environment = var.environment
     ManagedBy   = "Terraform"
   }
 }
@@ -147,7 +131,7 @@ resource "aws_iam_instance_profile" "ec2_ssm" {
 
   tags = {
     Name        = "terraform-lab-ec2-ssm-profile"
-    Environment = "learning"
+    Environment = var.environment
     ManagedBy   = "Terraform"
   }
 }
@@ -158,7 +142,7 @@ data "aws_ssm_parameter" "ubuntu_ami" {
 
 resource "aws_instance" "web" {
   ami           = data.aws_ssm_parameter.ubuntu_ami.value
-  instance_type = "t3.micro"
+  instance_type = var.instance_type
 
   subnet_id                   = aws_subnet.public.id
   vpc_security_group_ids      = [aws_security_group.web.id]
@@ -182,27 +166,7 @@ resource "aws_instance" "web" {
 
   tags = {
     Name        = "terraform-lab-web-server"
-    Environment = "learning"
+    Environment = var.environment
     ManagedBy   = "Terraform"
   }
-}
-
-output "ec2_instance_id" {
-  description = "EC2 Instance ID"
-  value       = aws_instance.web.id
-}
-
-output "ec2_public_ip" {
-  description = "EC2 Public IP"
-  value       = aws_instance.web.public_ip
-}
-
-output "ec2_private_ip" {
-  description = "EC2 Private IP"
-  value       = aws_instance.web.private_ip
-}
-
-output "website_url" {
-  description = "Nginx website URL"
-  value       = "http://${aws_instance.web.public_ip}"
 }
