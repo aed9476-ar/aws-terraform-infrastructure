@@ -6,3 +6,10 @@
 crash.log
 crash.*.log
 terraform.tfvars
+# Sensitive credentials and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+.env
+.env.*
