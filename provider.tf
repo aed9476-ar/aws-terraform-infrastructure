@@ -7,12 +7,11 @@ terraform {
       version = "~> 6.0"
     }
   }
-
   backend "s3" {
     bucket       = "terraform-lab-state-a7k92x"
     key          = "terraform/state.tfstate"
     region       = "us-east-1"
-    profile = "terraform-lab"
+    profile      = "terraform-lab"
     encrypt      = true
     use_lockfile = true
   }
