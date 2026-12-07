@@ -90,15 +90,54 @@ The web server displays a simple HTML page to verify successful deployment.
 
 Terraform state is stored remotely in Amazon S3.
 
-Configuration includes:
+The backend configuration includes:
 
 - S3 backend.
-- Server-side encryption.
+- Server-side encryption (SSE-S3).
 - State versioning.
 - State locking with `use_lockfile = true`.
 
-The S3 backend bucket must be created and secured before initializing Terraform.
-**Backend configuration:** The S3 bucket name and AWS CLI profile in `provider.tf` are environment-specific. Create and secure your own backend bucket, then update the backend configuration before running `terraform init`.
+### Create and Secure the S3 Backend Bucket
+
+Before initializing Terraform, create an S3 bucket with a globally unique name:
+
+```bash
+aws s3api create-bucket \
+  --bucket YOUR_UNIQUE_BUCKET_NAME \
+  --region us-east-1
+
+aws s3api put-bucket-versioning \
+  --bucket YOUR_UNIQUE_BUCKET_NAME \
+  --versioning-configuration Status=Enabled
+
+aws s3api put-public-access-block \
+  --bucket YOUR_UNIQUE_BUCKET_NAME \
+  --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+
+aws s3api put-bucket-encryption \
+  --bucket YOUR_UNIQUE_BUCKET_NAME \
+  --server-side-encryption-configuration \
+  '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+```
+
+### Configure the Terraform Backend
+
+Update the S3 backend configuration in `provider.tf`:
+
+- Replace the bucket name with your own bucket name.
+- Update the AWS CLI profile if necessary.
+- Keep the region consistent with your bucket location.
+
+The IAM identity running Terraform must have the required S3 permissions to access the state file and manage the lockfile.
+
+Then initialize Terraform:
+
+```bash
+terraform init
+```
+
+**Important:** The backend bucket must exist before running `terraform init`. Never commit AWS credentials, access keys, or sensitive `.tfvars` files to GitHub.
 
 ## Project Structure
 
